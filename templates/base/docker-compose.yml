@@ -1,0 +1,245 @@
+version: '3.8'
+
+# Docker Compose configuration for Tamagui + Solito application
+# Following Phase 1 deployment strategy from docker-deployment-methodology
+
+services:
+  # Reverse proxy and SSL termination
+  traefik:
+    image: traefik:2.10
+    container_name: appbasecamp-traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+      - traefik-certificates:/certificates
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.traefik.rule=Host(`traefik.${DOMAIN:-localhost}`)"
+      - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik.middlewares=auth"
+      - "traefik.http.middlewares.auth.basicauth.users=admin:$$2y$$10$$..."
+    networks:
+      - appbasecamp-network
+
+  # Container management with webhooks
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: appbasecamp-portainer
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.portainer.rule=Host(`portainer.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.portainer.loadbalancer.server.port=9000"
+    networks:
+      - appbasecamp-network
+
+  # Next.js web application
+  web:
+    build:
+      context: ./workspace/apps/next
+      dockerfile: ../../../docker/Dockerfiles/next.Dockerfile
+    container_name: appbasecamp-web
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/appbasecamp
+      - REDIS_URL=redis://redis:6379
+      - NEXTAUTH_URL=https://${DOMAIN:-localhost}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
+    depends_on:
+      - postgres
+      - redis
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.web.rule=Host(`${DOMAIN:-localhost}`) || Host(`www.${DOMAIN:-localhost}`) || Host(`app.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.web.loadbalancer.server.port=3000"
+    networks:
+      - appbasecamp-network
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # Expo development server (development only)
+  expo:
+    build:
+      context: ./workspace/apps/expo
+      dockerfile: ../../../docker/Dockerfiles/expo.Dockerfile
+    container_name: appbasecamp-expo
+    restart: unless-stopped
+    environment:
+      - EXPO_DEVTOOLS_LISTEN_ADDRESS=0.0.0.0
+      - REACT_NATIVE_PACKAGER_HOSTNAME=${EXPO_HOSTNAME:-localhost}
+    ports:
+      - "19000:19000"
+      - "19001:19001"
+      - "19002:19002"
+    volumes:
+      - ./workspace/apps/expo:/app
+      - /app/node_modules
+    networks:
+      - appbasecamp-network
+    profiles:
+      - development
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: appbasecamp-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=appbasecamp
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - appbasecamp-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: appbasecamp-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - appbasecamp-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Database UI (development only)
+  adminer:
+    image: adminer:4.8.1
+    container_name: appbasecamp-adminer
+    restart: unless-stopped
+    environment:
+      - ADMINER_DEFAULT_SERVER=postgres
+      - ADMINER_DESIGN=pepa-linha
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.adminer.rule=Host(`db.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.adminer.loadbalancer.server.port=8080"
+      - "traefik.http.routers.adminer.middlewares=auth"
+    depends_on:
+      - postgres
+    networks:
+      - appbasecamp-network
+    profiles:
+      - development
+
+  # Backup service
+  backup:
+    image: postgres:15-alpine
+    container_name: appbasecamp-backup
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_DB=appbasecamp
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - S3_BUCKET=${S3_BACKUP_BUCKET}
+    volumes:
+      - ./docker/scripts/backup.sh:/backup.sh
+    command: /bin/sh -c "chmod +x /backup.sh && crond -f -l 2"
+    depends_on:
+      - postgres
+    networks:
+      - appbasecamp-network
+
+  # Prometheus metrics
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: appbasecamp-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.prometheus.rule=Host(`prometheus.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
+      - "traefik.http.routers.prometheus.middlewares=auth"
+    networks:
+      - appbasecamp-network
+
+  # Grafana dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: appbasecamp-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_INSTALL_PLUGINS=redis-datasource
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+    depends_on:
+      - prometheus
+    networks:
+      - appbasecamp-network
+
+  # Loki for logs
+  loki:
+    image: grafana/loki:latest
+    container_name: appbasecamp-loki
+    restart: unless-stopped
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/local-config.yaml
+      - loki-data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.loki.rule=Host(`loki.${DOMAIN:-localhost}`)"
+      - "traefik.http.services.loki.loadbalancer.server.port=3100"
+      - "traefik.http.routers.loki.middlewares=auth"
+    networks:
+      - appbasecamp-network
+
+volumes:
+  traefik-certificates:
+  portainer-data:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  loki-data:
+
+networks:
+  appbasecamp-network:
+    driver: bridge

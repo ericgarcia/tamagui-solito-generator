@@ -5,12 +5,14 @@ A powerful CLI tool for generating production-ready Tamagui + Solito projects wi
 ## Features
 
 - 🚀 **Instant Setup**: Generate a complete Tamagui + Solito project in seconds
-- 🔐 **Authentication Ready**: Pre-configured auth with Supabase, Firebase, or custom JWT
+- 🔐 **Authentication Ready**: AWS Cognito, Supabase, Firebase, or custom JWT
 - 🐳 **Docker Deployment**: Production-ready Docker Compose configuration
-- ☁️ **Cloud Development**: Optional EC2 + Code Server setup for browser-based development
+- ☁️ **AWS Cloud Native**: ECS Fargate, RDS, ElastiCache, with Traefik load balancing
+- 🔒 **Secrets Management**: Self-hosted Infisical for secure secrets management
 - 📱 **Mobile First**: Expo for React Native with iOS/Android support
 - 🌐 **Web Optimized**: Next.js for powerful web applications
 - 🎨 **Tamagui UI**: Beautiful, performant universal components
+- ⚡ **Traefik Load Balancer**: Automatic SSL, dynamic routing, cost-effective
 - 🔄 **Progressive Scaling**: Start at \$45/month, scale as you grow
 - 📚 **Vibe Methodology**: Specification-driven development built-in
 
@@ -190,13 +192,16 @@ terraform apply
 - Protected routes
 - Profile management
 
-### Full Cloud
+### Full Cloud (AWS Native)
 - Everything in "With Authentication"
-- Docker deployment ready
-- Terraform infrastructure
+- AWS ECS Fargate deployment
+- Traefik load balancer with automatic SSL
+- AWS Cognito authentication
+- RDS PostgreSQL + ElastiCache Redis
+- Self-hosted Infisical secrets management
+- Terraform infrastructure as code
 - CI/CD pipelines
-- Monitoring and logging
-- Build server configuration
+- CloudWatch monitoring and logging
 
 ## CLI Commands
 
@@ -237,9 +242,18 @@ tamagui-solito-generator --version
 | Local | Free | \$0 | Development |
 | Phase 1 | Single EC2 + Docker | \$45 | 0-1K users |
 | Phase 2 | EC2 + RDS | \$70 | 1K-5K users |
-| Phase 3 | Multi-EC2 + ALB | \$120 | 5K-10K users |
-| Phase 4 | ECS/K8s | \$370+ | 10K-25K users |
+| Phase 3 | ECS Fargate + Traefik | \$95 | 5K-10K users |
+| Phase 4 | Multi-Region ECS | \$250+ | 10K-25K users |
 | Phase 5 | Microservices | \$1,500+ | 25K+ users |
+
+### AWS Cloud Stack (Phase 3+)
+- **Load Balancer**: Traefik on ECS (\$15-20/month vs \$25+ for ALB)
+- **Compute**: ECS Fargate tasks (pay per use)
+- **Database**: RDS PostgreSQL with automated backups
+- **Cache**: ElastiCache Redis for sessions
+- **Auth**: AWS Cognito (10K MAU free tier)
+- **Secrets**: Self-hosted Infisical
+- **SSL**: Free Let's Encrypt via Traefik
 
 ## Extension Guide
 

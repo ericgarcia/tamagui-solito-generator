@@ -10,7 +10,10 @@ export interface ProjectConfig {
     cloud?: {
       provider: 'aws' | 'gcp' | 'azure';
       region: string;
+      infrastructure?: 'ecs-fargate' | 'ec2-docker' | 'lambda';
       instance: string;
+      useSavingsPlan?: boolean;
+      useSpotInstances?: boolean;
       enableCodeServer: boolean;
       enableTailscale: boolean;
       enableMonitoring: boolean;
@@ -26,13 +29,25 @@ export interface ProjectConfig {
   features: {
     auth?: {
       enabled: boolean;
-      provider: 'supabase' | 'firebase' | 'custom';
+      provider: 'cognito' | 'supabase' | 'firebase' | 'custom';
       features: string[];
     };
     database?: {
-      type: 'postgresql' | 'mysql' | 'sqlite' | 'mongodb';
+      type: 'rds-postgresql' | 'rds-mysql' | 'dynamodb' | 'local-postgresql' | 'sqlite';
+      instanceClass?: string;
+      allocatedStorage?: number;
+      maxAllocatedStorage?: number;
+      backupRetentionDays?: number;
       orm?: 'prisma' | 'drizzle' | 'typeorm' | 'none';
-      redis?: boolean;
+      cache?: 'elasticache-redis' | 'elasticache-memcached' | 'local-redis' | 'none';
+      cacheNodeType?: string;
+    };
+    secretsManagement?: {
+      provider: 'infisical' | 'aws-secrets-manager' | 'vault' | 'none';
+      selfHosted?: boolean;
+      enableE2EEncryption?: boolean;
+      enableAuditLogs?: boolean;
+      enableVersioning?: boolean;
     };
     monitoring?: boolean;
     testing?: {

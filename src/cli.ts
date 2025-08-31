@@ -30,7 +30,7 @@ program
     try {
       await createProject(projectName, options);
     } catch (error) {
-      console.error(chalk.red('Error:'), error.message);
+      console.error(chalk.red('Error:'), error instanceof Error ? error.message : String(error));
       process.exit(1);
     }
   });
@@ -43,7 +43,7 @@ program
     try {
       await validateConfig(configFile);
     } catch (error) {
-      console.error(chalk.red('Error:'), error.message);
+      console.error(chalk.red('Error:'), error instanceof Error ? error.message : String(error));
       process.exit(1);
     }
   });
