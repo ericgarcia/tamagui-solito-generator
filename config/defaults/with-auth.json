@@ -1,0 +1,47 @@
+{
+  "projectName": "my-tamagui-app",
+  "description": "A Tamagui + Solito application with authentication",
+  "license": "MIT",
+  "deployment": {
+    "type": "docker"
+  },
+  "features": {
+    "auth": {
+      "enabled": true,
+      "provider": "supabase",
+      "features": [
+        "registration",
+        "login",
+        "passwordReset",
+        "emailVerification"
+      ]
+    },
+    "database": {
+      "type": "postgresql",
+      "orm": "prisma",
+      "redis": true
+    },
+    "monitoring": false,
+    "testing": {
+      "framework": "jest",
+      "e2e": "playwright"
+    },
+    "ci": {
+      "provider": "github",
+      "autoDeployment": false
+    }
+  },
+  "platforms": {
+    "web": true,
+    "ios": true,
+    "android": true
+  },
+  "advanced": {
+    "packageManager": "npm",
+    "typescript": true,
+    "eslint": true,
+    "prettier": true,
+    "husky": true,
+    "commitlint": true
+  }
+}

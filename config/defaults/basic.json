@@ -1,0 +1,40 @@
+{
+  "projectName": "my-tamagui-app",
+  "description": "A Tamagui + Solito cross-platform application",
+  "license": "MIT",
+  "deployment": {
+    "type": "local"
+  },
+  "features": {
+    "auth": {
+      "enabled": false
+    },
+    "database": {
+      "type": "sqlite",
+      "orm": "prisma",
+      "redis": false
+    },
+    "monitoring": false,
+    "testing": {
+      "framework": "jest",
+      "e2e": "none"
+    },
+    "ci": {
+      "provider": "none",
+      "autoDeployment": false
+    }
+  },
+  "platforms": {
+    "web": true,
+    "ios": true,
+    "android": true
+  },
+  "advanced": {
+    "packageManager": "npm",
+    "typescript": true,
+    "eslint": true,
+    "prettier": true,
+    "husky": false,
+    "commitlint": false
+  }
+}

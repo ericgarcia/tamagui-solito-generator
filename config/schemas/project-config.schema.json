@@ -1,0 +1,305 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tamagui-Solito Project Configuration",
+  "description": "Configuration schema for generating Tamagui + Solito projects",
+  "type": "object",
+  "required": ["projectName"],
+  "properties": {
+    "projectName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "minLength": 2,
+      "maxLength": 50,
+      "description": "Project name (lowercase, alphanumeric, hyphens)"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Brief project description"
+    },
+    "author": {
+      "type": "string",
+      "description": "Project author name"
+    },
+    "license": {
+      "type": "string",
+      "enum": ["MIT", "Apache-2.0", "GPL-3.0", "BSD-3-Clause", "UNLICENSED"],
+      "default": "MIT",
+      "description": "Project license"
+    },
+    "domain": {
+      "type": "string",
+      "format": "hostname",
+      "description": "Domain name for cloud deployment"
+    },
+    "deployment": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["local", "docker", "cloud"],
+          "default": "local",
+          "description": "Deployment type"
+        },
+        "cloud": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": ["aws", "gcp", "azure"],
+              "default": "aws",
+              "description": "Cloud provider"
+            },
+            "region": {
+              "type": "string",
+              "default": "us-east-1",
+              "description": "Cloud region"
+            },
+            "infrastructure": {
+              "type": "string",
+              "enum": ["ecs-fargate", "ec2-docker", "lambda"],
+              "default": "ecs-fargate",
+              "description": "AWS infrastructure type"
+            },
+            "instance": {
+              "type": "string",
+              "enum": ["t3.micro", "t3.small", "t3.medium", "t3.large", "t3.xlarge"],
+              "default": "t3.medium",
+              "description": "EC2 instance type (for EC2 deployment)"
+            },
+            "useSavingsPlan": {
+              "type": "boolean",
+              "default": false,
+              "description": "Use AWS Savings Plan for cost optimization"
+            },
+            "useSpotInstances": {
+              "type": "boolean",
+              "default": false,
+              "description": "Use Spot Instances for development environments"
+            },
+            "enableCodeServer": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable VS Code in browser"
+            },
+            "enableTailscale": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable Tailscale for iOS builds"
+            },
+            "enableMonitoring": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable Prometheus + Grafana monitoring"
+            },
+            "subdomains": {
+              "type": "object",
+              "properties": {
+                "app": {
+                  "type": "string",
+                  "default": "app",
+                  "description": "Application subdomain"
+                },
+                "code": {
+                  "type": "string",
+                  "default": "code",
+                  "description": "Code server subdomain"
+                },
+                "expo": {
+                  "type": "string",
+                  "default": "expo",
+                  "description": "Expo server subdomain"
+                },
+                "admin": {
+                  "type": "string",
+                  "default": "admin",
+                  "description": "Admin panel subdomain"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "auth": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable authentication"
+            },
+            "provider": {
+              "type": "string",
+              "enum": ["cognito", "supabase", "firebase", "custom"],
+              "default": "cognito",
+              "description": "Authentication provider"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["registration", "login", "passwordReset", "socialLogin", "mfa", "emailVerification"]
+              },
+              "default": ["registration", "login", "passwordReset"],
+              "description": "Authentication features to include"
+            }
+          }
+        },
+        "database": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["rds-postgresql", "rds-mysql", "dynamodb", "local-postgresql", "sqlite"],
+              "default": "rds-postgresql",
+              "description": "Database type"
+            },
+            "instanceClass": {
+              "type": "string",
+              "enum": ["db.t3.micro", "db.t3.small", "db.t3.medium", "db.t3.large"],
+              "default": "db.t3.micro",
+              "description": "RDS instance class"
+            },
+            "allocatedStorage": {
+              "type": "number",
+              "default": 20,
+              "minimum": 20,
+              "maximum": 1000,
+              "description": "Storage in GB for RDS"
+            },
+            "maxAllocatedStorage": {
+              "type": "number",
+              "default": 100,
+              "minimum": 20,
+              "maximum": 3000,
+              "description": "Maximum autoscaling storage in GB"
+            },
+            "backupRetentionDays": {
+              "type": "number",
+              "default": 7,
+              "minimum": 0,
+              "maximum": 35,
+              "description": "Backup retention period in days"
+            },
+            "orm": {
+              "type": "string",
+              "enum": ["prisma", "drizzle", "typeorm", "none"],
+              "default": "prisma",
+              "description": "ORM to use"
+            },
+            "cache": {
+              "type": "string",
+              "enum": ["elasticache-redis", "elasticache-memcached", "local-redis", "none"],
+              "default": "elasticache-redis",
+              "description": "Caching solution"
+            },
+            "cacheNodeType": {
+              "type": "string",
+              "enum": ["cache.t3.micro", "cache.t3.small", "cache.t3.medium"],
+              "default": "cache.t3.micro",
+              "description": "ElastiCache node type"
+            }
+          }
+        },
+        "monitoring": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include monitoring stack"
+        },
+        "testing": {
+          "type": "object",
+          "properties": {
+            "framework": {
+              "type": "string",
+              "enum": ["jest", "vitest", "none"],
+              "default": "jest",
+              "description": "Testing framework"
+            },
+            "e2e": {
+              "type": "string",
+              "enum": ["playwright", "cypress", "none"],
+              "default": "none",
+              "description": "E2E testing framework"
+            }
+          }
+        },
+        "ci": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": ["github", "gitlab", "bitbucket", "none"],
+              "default": "github",
+              "description": "CI/CD provider"
+            },
+            "autoDeployment": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable automatic deployment"
+            }
+          }
+        }
+      }
+    },
+    "platforms": {
+      "type": "object",
+      "properties": {
+        "web": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include web platform (Next.js)"
+        },
+        "ios": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include iOS platform (Expo)"
+        },
+        "android": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include Android platform (Expo)"
+        }
+      }
+    },
+    "advanced": {
+      "type": "object",
+      "properties": {
+        "packageManager": {
+          "type": "string",
+          "enum": ["npm", "yarn", "pnpm", "bun"],
+          "default": "npm",
+          "description": "Package manager to use"
+        },
+        "typescript": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use TypeScript"
+        },
+        "eslint": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include ESLint configuration"
+        },
+        "prettier": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include Prettier configuration"
+        },
+        "husky": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include Git hooks with Husky"
+        },
+        "commitlint": {
+          "type": "boolean",
+          "default": false,
+          "description": "Include commit message linting"
+        }
+      }
+    }
+  }
+}

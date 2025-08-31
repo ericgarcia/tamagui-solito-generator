@@ -1,0 +1,63 @@
+version: '3.8'
+
+# Production overrides for Docker Compose
+# Use with: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up
+
+services:
+  traefik:
+    ports:
+      - "80:80"
+      - "443:443"
+      # Remove dashboard port in production
+    labels:
+      - "traefik.enable=true"
+      # Enable Let's Encrypt for SSL
+      - "traefik.http.routers.traefik.tls=true"
+      - "traefik.http.routers.traefik.tls.certresolver=letsencrypt"
+
+  web:
+    environment:
+      - NODE_ENV=production
+      - NEXTAUTH_URL=https://{{domain}}
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+
+  postgres:
+    environment:
+      - POSTGRES_PASSWORD_FILE=/run/secrets/db_password
+    secrets:
+      - db_password
+
+  redis:
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+
+  # Remove development-only services
+  expo:
+    deploy:
+      replicas: 0
+
+  adminer:
+    deploy:
+      replicas: 0
+
+  # Production logging
+  web:
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service,environment"
+
+secrets:
+  db_password:
+    external: true

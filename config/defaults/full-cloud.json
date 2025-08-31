@@ -1,0 +1,72 @@
+{
+  "projectName": "my-cloud-app",
+  "description": "A full-featured Tamagui + Solito cloud application on AWS",
+  "license": "MIT",
+  "domain": "example.com",
+  "deployment": {
+    "type": "cloud",
+    "cloud": {
+      "provider": "aws",
+      "region": "us-east-1",
+      "infrastructure": "ecs-fargate",
+      "instance": "t3.medium",
+      "useSavingsPlan": false,
+      "useSpotInstances": false,
+      "enableCodeServer": true,
+      "enableTailscale": true,
+      "enableMonitoring": true,
+      "subdomains": {
+        "app": "app",
+        "code": "code",
+        "expo": "expo",
+        "admin": "admin"
+      }
+    }
+  },
+  "features": {
+    "auth": {
+      "enabled": true,
+      "provider": "cognito",
+      "features": [
+        "registration",
+        "login",
+        "passwordReset",
+        "socialLogin",
+        "mfa",
+        "emailVerification"
+      ]
+    },
+    "database": {
+      "type": "rds-postgresql",
+      "instanceClass": "db.t3.micro",
+      "allocatedStorage": 20,
+      "maxAllocatedStorage": 100,
+      "backupRetentionDays": 7,
+      "orm": "prisma",
+      "cache": "elasticache-redis",
+      "cacheNodeType": "cache.t3.micro"
+    },
+    "monitoring": true,
+    "testing": {
+      "framework": "vitest",
+      "e2e": "playwright"
+    },
+    "ci": {
+      "provider": "github",
+      "autoDeployment": true
+    }
+  },
+  "platforms": {
+    "web": true,
+    "ios": true,
+    "android": true
+  },
+  "advanced": {
+    "packageManager": "pnpm",
+    "typescript": true,
+    "eslint": true,
+    "prettier": true,
+    "husky": true,
+    "commitlint": true
+  }
+}
