@@ -210,6 +210,37 @@
           "default": false,
           "description": "Include monitoring stack"
         },
+        "secretsManagement": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": ["infisical", "aws-secrets-manager", "vault", "none"],
+              "default": "infisical",
+              "description": "Secrets management provider"
+            },
+            "selfHosted": {
+              "type": "boolean",
+              "default": true,
+              "description": "Self-host the secrets management solution"
+            },
+            "enableE2EEncryption": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable end-to-end encryption for secrets"
+            },
+            "enableAuditLogs": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable audit logging for secret access"
+            },
+            "enableVersioning": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable secret versioning and rollback"
+            }
+          }
+        },
         "testing": {
           "type": "object",
           "properties": {

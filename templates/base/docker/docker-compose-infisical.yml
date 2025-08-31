@@ -1,0 +1,125 @@
+version: '3.8'
+
+# Infisical Services for Local Development
+# This file extends the main docker-compose.yml
+
+services:
+  # Infisical Core Service
+  infisical:
+    image: infisical/infisical:latest
+    container_name: {{projectName}}-infisical
+    restart: unless-stopped
+    depends_on:
+      - infisical-postgres
+      - infisical-redis
+    environment:
+      - NODE_ENV=development
+      - ENCRYPTION_KEY=${INFISICAL_ENCRYPTION_KEY}
+      - JWT_SIGNUP_SECRET=${INFISICAL_JWT_SIGNUP_SECRET}
+      - JWT_REFRESH_SECRET=${INFISICAL_JWT_REFRESH_SECRET}
+      - JWT_AUTH_SECRET=${INFISICAL_JWT_AUTH_SECRET}
+      - JWT_SERVICE_SECRET=${INFISICAL_JWT_SERVICE_SECRET}
+      - POSTGRES_URL=postgresql://infisical:infisical@infisical-postgres:5432/infisical
+      - REDIS_URL=redis://infisical-redis:6379
+      - SITE_URL=http://localhost:8080
+      - TELEMETRY_ENABLED=false
+      # Email configuration (optional for local)
+      - SMTP_HOST=mailhog
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - EMAIL_FROM=noreply@localhost
+    ports:
+      - "8080:8080"
+    volumes:
+      - infisical-data:/app/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.infisical.rule=Host(`secrets.localhost`)"
+      - "traefik.http.services.infisical.loadbalancer.server.port=8080"
+    networks:
+      - {{projectName}}-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # PostgreSQL for Infisical
+  infisical-postgres:
+    image: postgres:15-alpine
+    container_name: {{projectName}}-infisical-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=infisical
+      - POSTGRES_USER=infisical
+      - POSTGRES_PASSWORD=infisical
+    volumes:
+      - infisical-postgres-data:/var/lib/postgresql/data
+    networks:
+      - {{projectName}}-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infisical"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for Infisical Sessions
+  infisical-redis:
+    image: redis:7-alpine
+    container_name: {{projectName}}-infisical-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - infisical-redis-data:/data
+    networks:
+      - {{projectName}}-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Mailhog for Email Testing (Development Only)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: {{projectName}}-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+    networks:
+      - {{projectName}}-network
+    profiles:
+      - development
+
+  # Infisical CLI Helper Service
+  infisical-cli:
+    image: infisical/cli:latest
+    container_name: {{projectName}}-infisical-cli
+    restart: "no"
+    environment:
+      - INFISICAL_API_URL=http://infisical:8080
+      - INFISICAL_TOKEN=${INFISICAL_SERVICE_TOKEN}
+    volumes:
+      - ./secrets:/secrets
+      - ./workspace:/workspace
+    networks:
+      - {{projectName}}-network
+    profiles:
+      - cli
+    command: |
+      sh -c "
+        echo 'Infisical CLI ready. Use docker-compose run infisical-cli <command>'
+        echo 'Examples:'
+        echo '  docker-compose run infisical-cli secrets list'
+        echo '  docker-compose run infisical-cli secrets set KEY=value'
+        echo '  docker-compose run infisical-cli pull --env=dev --path=/'
+      "
+
+volumes:
+  infisical-data:
+  infisical-postgres-data:
+  infisical-redis-data:
+
+# To use Infisical with your main services, run:
+# docker-compose -f docker-compose.yml -f docker-compose-infisical.yml up -d
